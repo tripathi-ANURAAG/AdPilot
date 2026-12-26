@@ -152,7 +152,14 @@ function setupForms() {
         campaign.addEventListener("change", updateMarkets);
         region.addEventListener("change", localize);
         updateMarkets();
-        if (new URLSearchParams(location.search).has("reuse")) campaign.form.elements.locale.value = campaign.form.elements.locale.defaultValue;
+        const locale = campaign.form.elements.locale;
+        if (locale.hasAttribute("data-preserve")) locale.value = locale.defaultValue;
+        campaign.form.addEventListener("submit", event => {
+            const button = campaign.form.querySelector("button.primary");
+            if (button.disabled) return event.preventDefault();
+            button.disabled = true;
+            button.textContent = "Generating copy…";
+        });
     }
     const plan = document.querySelector("[data-plan]");
     if (plan) {

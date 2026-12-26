@@ -14,8 +14,10 @@ final class DraftApprovalController extends Controller
 
     public function form(): void
     {
+        $retry = $_SESSION['copy_retry'] ?? [];
+        unset($_SESSION['copy_retry']);
         $this->render('generate', 'Copy studio', ['campaigns' => $this->campaigns->campaigns(),
-            'library' => $this->drafts->library()]);
+            'library' => $this->drafts->library(), 'retry' => $retry]);
     }
 
     public function generate(): void
@@ -31,15 +33,22 @@ final class DraftApprovalController extends Controller
             throw new DomainException('Choose a locale such as en-US or de-DE.');
         }
         $banned = json_decode($this->client['banned_words_json'], true, 32, JSON_THROW_ON_ERROR);
-        $angles = match ($angle = $_POST['angle'] ?? '') {
+        $choice = $_POST['angle'] ?? '';
+        $angles = match ($choice) {
             'five' => ['action','value','question','discovery','invitation'],
             'both' => ['action','value'],
-            'value','question','discovery','invitation' => [$angle],
+            'value','question','discovery','invitation' => [$choice],
             default => ['action'],
         };
         $variants = [];
-        foreach ($angles as $angle) {
-            $variants[] = $this->worker->draft($campaign, $region, $locale, $brief, $banned, $angle);
+        try {
+            foreach ($angles as $angle) {
+                $variants[] = $this->worker->draft($campaign, $region, $locale, $brief, $banned, $angle);
+            }
+        } catch (DomainException $error) {
+            $_SESSION['copy_retry'] = compact('campaign','region','locale','brief')
+                + ['angle' => count($angles) === 1 ? $angles[0] : $choice];
+            throw $error;
         }
         $this->db->beginTransaction();
         try {

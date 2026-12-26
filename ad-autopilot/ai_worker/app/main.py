@@ -110,7 +110,8 @@ def create_app(settings: Settings | None = None, qdrant: QdrantClient | None = N
 
     @app.exception_handler(ProviderError)
     async def provider_failure(request: Request, error: ProviderError):
-        return JSONResponse({"detail": "Generation failed"}, status_code=502)
+        return JSONResponse({"detail": "Generation failed", "code": error.code},
+                            status_code=504 if error.code == "timeout" else 502)
 
     @app.get("/health")
     def health():

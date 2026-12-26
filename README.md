@@ -4,13 +4,13 @@ A small advertising team can use AdPilot to spot a market where results changed,
 
 **Try the US campaign.** On May 8 the advertiser spent $99, almost the same as the day before. Conversions fell from 18 to 2. Each conversion cost $49.50, compared with a seven-day average of $5.05. The dashboard shows the alert and the evidence behind it.
 
-![AdPilot market network with five sample markets, campaign totals and two US alerts](docs/dashboard.png)
+![AdPilot market network with five sample markets, campaign totals and two US alerts](ad-autopilot/docs/dashboard.png)
 
 ## Start on Windows
 
 You need Python 3.11+, PHP 8.2+ with PDO MySQL, cURL, mbstring and sessions, and MySQL Server 8. The first launch uses the internet to install Python packages. Docker, Node and paid model keys are optional.
 
-1. Double-click [start_windows.bat](start_windows.bat). Wait for the setup window to finish.
+1. Open the `ad-autopilot` folder and double-click [start_windows.bat](ad-autopilot/start_windows.bat). Wait for the setup window to finish.
 2. Open [AdPilot](http://127.0.0.1:8080/). The first visit and a refresh show a two-second welcome screen.
 3. Click **Workspace** at the top right. On smaller screens, use the initials. Choose **Trailmark Outdoors**, tick **Offline demo** and click **Open workspace**. This keeps the browser's questions and draft requests on this computer.
 4. Use the top-left menu or press **Ctrl + K** to find any page.
@@ -30,10 +30,20 @@ The launcher creates a private database on port 3308, starts the portal and AI s
 | 7. Save the results | Open **Reports** and save a snapshot or choose **Export full results**. | Reopen a saved report to see the figures at the time you saved it. |
 | 8. Compare accounts | In the workspace menu select **Kanso Home** and open it. | The product, campaign, reports and review queue belong to the second sample business. Changing workspaces clears chat and invalidates older forms in this browser. |
 
-### Sample files
+## Draft a German ad from chat
 
-- [Campaign CSV](database/seeds/sample_ads.csv) contains 80 synthetic rows across two accounts, five markets and eight days, May 1–8, 2026. The launcher loads both accounts. To demonstrate a manual upload, open **Data imports**, choose this CSV and click **Import CSV**. The portal processes only the selected account's 40 rows. An unchanged re-import should change zero records.
-- [Trailmark US guide](database/seeds/trailmark_us_guidelines.pdf) describes the fictional Ridge 18 daypack, permitted claims, tone and an example ad. Use the same workspace and region for upload and drafting.
+With a provider key configured, open **Workspace**, clear **Offline demo** and select **Open workspace**. In **Ask AdPilot**, try this request.
+
+> Create an engaging advertisement for a waterproof hiking backpack targeting young travellers in Germany. Write the advertisement in German.
+
+Click **Open brief in Copy studio**. For the Trailmark sample, confirm **DE**, **de-DE** and one draft. Select **Generate for review** once. Find the result in **Review queue**. Offline templates keep your original product wording and only localize the call to action.
+
+The worker allows up to 75 seconds for a provider response and retries a temporary 502 or 503 once when time permits. If generation fails, Copy studio restores the brief and selections so you can retry. Check the provider message for quota or access issues.
+
+## Sample files
+
+- [Campaign CSV](ad-autopilot/database/seeds/sample_ads.csv) contains 80 synthetic rows across two accounts, five markets and eight days, May 1–8, 2026. The launcher loads both accounts. To demonstrate a manual upload, open **Data imports**, choose this CSV and click **Import CSV**. The portal processes only the selected account's 40 rows. An unchanged re-import should change zero records.
+- [Trailmark US guide](ad-autopilot/database/seeds/trailmark_us_guidelines.pdf) describes the fictional Ridge 18 daypack, permitted claims, tone and an example ad. Use the same workspace and region for upload and drafting.
 
 Manual portal imports update reporting data. Run the daily worker to evaluate alerts. The Windows launcher reads `CSV_FEED_PATH` on each launch. Change that setting before using a different feed with overlapping campaign dates. The daily worker expects the sample's integer columns.
 
@@ -74,9 +84,9 @@ Keep `.env`, `.windows`, `.venv`, `storage` and `portal/storage` private. Back u
 
 - Check [portal health](http://127.0.0.1:8080/health) and [AI health](http://127.0.0.1:8000/health). Both should show **ok**. The AI service's root is protected. Use the health link.
 - If startup fails, see the message in the launcher and the logs under `.windows`. Set `MYSQLD` to the full path of MySQL 8's `mysqld.exe` if it is installed outside the usual location.
-- [Portal guide](portal/README.md) · [AI service](ai_worker/README.md) · [Daily worker](worker/README.md) · [Docker and test commands](docs/operations.md) · [Verification results](VERIFICATION.txt)
+- [Portal guide](ad-autopilot/portal/README.md) · [AI service](ad-autopilot/ai_worker/README.md) · [Daily worker](ad-autopilot/worker/README.md) · [Docker and test commands](ad-autopilot/docs/operations.md) · [Verification results](ad-autopilot/VERIFICATION.txt)
 
-Run these commands in PowerShell from the project folder after the first Windows launch.
+Run these commands in PowerShell from the `ad-autopilot` folder after the first Windows launch.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r tests/requirements.txt

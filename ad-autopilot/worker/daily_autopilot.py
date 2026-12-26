@@ -229,7 +229,7 @@ def draft_new(db, alerts: list[Alert]) -> None:
     with httpx.Client(
         base_url=os.getenv("AI_WORKER_URL", "http://fastapi-ai:8000"),
         headers={"X-Internal-Token": os.environ["INTERNAL_API_TOKEN"]},
-        timeout=50, trust_env=False,
+        timeout=95, trust_env=False,
     ) as client:
         for alert in alerts:
             if not alert.new:

@@ -1,5 +1,7 @@
 import json
+import logging
 import re
+import time
 from typing import TypeVar
 
 import httpx
@@ -14,6 +16,10 @@ T = TypeVar("T", bound=BaseModel)
 
 class ProviderError(Exception):
     """The selected provider did not return a usable response."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
 
 
 class AdCopy(BaseModel):
@@ -82,16 +88,34 @@ class LLMClient:
                                 "schema": schema.model_json_schema()},
             },
         }
+        if self.provider == "gemini" and self.model == "gemini-3.5-flash":
+            payload["reasoning_effort"] = "low"
         try:
-            response = httpx.post(
-                self.url, headers={"Authorization": f"Bearer {self.key.get_secret_value()}"},
-                json=payload, timeout=30,
-            )
+            deadline = time.monotonic() + 75
+            for attempt in range(2):
+                response = httpx.post(
+                    self.url, headers={"Authorization": f"Bearer {self.key.get_secret_value()}"},
+                    json=payload, timeout=httpx.Timeout(max(1, deadline - time.monotonic()), connect=6),
+                )
+                # Retry a temporary gateway or service failure once within the original wait.
+                if response.status_code not in (502, 503) or attempt or deadline - time.monotonic() < 15:
+                    break
+                time.sleep(1)
             response.raise_for_status()
             content = response.json()["choices"][0]["message"]["content"]
             return schema.model_validate_json(content)
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
-            raise ProviderError("Generation failed") from error
+        except httpx.TimeoutException as error:
+            raise ProviderError("timeout") from error
+        except httpx.HTTPStatusError as error:
+            logging.getLogger(__name__).warning("%s returned HTTP %d", self.provider, error.response.status_code)
+            code = {400: "request", 401: "access", 403: "access", 404: "model", 429: "quota",
+                    502: "busy", 503: "busy",
+                    408: "timeout", 504: "timeout"}.get(error.response.status_code, "provider")
+            raise ProviderError(code) from error
+        except httpx.HTTPError as error:
+            raise ProviderError("connection") from error
+        except (ValueError, KeyError, IndexError, TypeError) as error:
+            raise ProviderError("format") from error
 
     def analytics(self, question: str) -> str:
         if self.provider == "offline":
@@ -142,7 +166,8 @@ class LLMClient:
         }.get(focus, "")
         return self._generate(
             direction + "Write localized ad copy for the locale and market. Use brand excerpts as "
-            "style guidance. Avoid all banned phrases and unsubstantiated claims. "
+            "style guidance. Follow the requested language. Only use product facts supplied in "
+            "the brief or brand excerpts. Avoid all banned phrases and unsubstantiated claims. "
             "Return JSON containing headline and body_text only.",
             {"brief": brief, "locale": locale, "region_code": region,
              "brand_excerpts": context, "banned_words_json": banned}, AdCopy,

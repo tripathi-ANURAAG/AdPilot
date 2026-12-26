@@ -210,6 +210,26 @@ class EndpointTests(unittest.TestCase):
                                        json=self.draft).status_code, 422)
 
     @patch("app.llm_client.httpx.post")
+    def test_provider_failures_do_not_expose_private_data(self, post):
+        settings = Settings(MYSQL_RO_PASSWORD="test", INTERNAL_API_TOKEN="test-token",
+                            GEMINI_API_KEY="unit-test-only")
+        with TestClient(create_app(settings, self.qdrant)) as api:
+            post.side_effect = httpx.ReadTimeout("private provider message")
+            result = api.post("/draft-localized-copy", headers=AUTH, json=self.draft)
+            self.assertEqual(result.status_code, 504)
+            self.assertEqual(result.json()["code"], "timeout")
+            self.assertNotIn("private", result.text)
+            self.assertGreater(post.call_args.kwargs["timeout"].read, 35)
+            post.side_effect = None
+            for status, code in [(403, "access"), (429, "quota"), (200, "format")]:
+                post.return_value = httpx.Response(status, request=httpx.Request("POST", "https://example.com"),
+                                                   text="private provider message")
+                result = api.post("/draft-localized-copy", headers=AUTH, json=self.draft)
+                self.assertEqual(result.status_code, 502)
+                self.assertEqual(result.json()["code"], code)
+                self.assertNotIn("private", result.text)
+
+    @patch("app.llm_client.httpx.post")
     def test_providers(self, post):
         for key, host in [("GEMINI_API_KEY", "generativelanguage.googleapis.com"),
                           ("OPENAI_API_KEY", "api.openai.com")]:
@@ -223,3 +243,15 @@ class EndpointTests(unittest.TestCase):
             post.return_value = httpx.Response(503, request=request)
             with self.assertRaises(ProviderError):
                 client.analytics("Show daily facts")
+
+    @patch("app.llm_client.time.sleep")
+    @patch("app.llm_client.httpx.post")
+    def test_retry_temporary_provider_failure(self, post, sleep):
+        client = LLMClient(Settings(MYSQL_RO_PASSWORD="x", INTERNAL_API_TOKEN="y", GEMINI_API_KEY="test"))
+        request = httpx.Request("POST", client.url)
+        post.side_effect = [httpx.Response(503, request=request), httpx.Response(200, request=request, json={
+            "choices": [{"message": {"content": json.dumps({"sql": BASE})}}]
+        })]
+        self.assertEqual(client.analytics("CPA by market"), BASE)
+        self.assertEqual(post.call_count, 2)
+        sleep.assert_called_once()

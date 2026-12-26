@@ -33,8 +33,9 @@
 <h3>Campaign plan</h3><p>Review the proposed name and daily budget, choose your audience and attach approved copy.</p>
 <a class="button" href="/new-campaign?request=<?= e($entry['id']) ?>">Edit campaign brief <?= icon('arrow') ?></a>
 <?php elseif ($entry['action']==='copy'): ?>
-<h3>Copy variants</h3><p>Choose a market and refine the brief in Copy studio to generate localized variants for review.</p>
-<div class="inset"><h3><?= e($entry['count']) ?> variants</h3><p><?= e($entry['brief']) ?></p></div>
+<h3><?= $entry['count'] === 1 ? 'Ad brief' : 'Copy variants' ?></h3>
+<p>Check the market and language in Copy studio, then click <strong>Generate for review</strong>.</p>
+<div class="inset"><h3><?= $entry['count'] === 1 ? '1 draft' : e($entry['count']).' variants' ?><?= isset($entry['market'])?' · '.e($entry['market']):'' ?></h3><p><?= e($entry['brief']) ?></p></div>
 <a class="button" href="/draft-localized-copy?request=<?= e($entry['id']) ?>">Open brief in Copy studio <?= icon('arrow') ?></a>
 <?php else: ?>
 <h3>Budget proposal</h3><p>Choose a paused local plan and enter the proposed budget and reason. A reviewer must approve each change.</p>

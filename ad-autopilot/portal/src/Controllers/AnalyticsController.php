@@ -27,10 +27,19 @@ final class AnalyticsController extends Controller
             $response['action'] = 'budget';
         } elseif (preg_match('/\b(draft|create|plan|build)\b.*\bcampaign\b/i',$question)) {
             $response['action'] = 'plan';
-        } elseif (preg_match('/\b(draft|write|generate)\b.*\b(copy|hooks?|variants?|headlines?)\b/i',$question)) {
+        } elseif (preg_match('/\b(draft|write|generate|create|compose|craft)\b.*?\b(copy|hooks?|variants?|headlines?|ads?|advertisements?|adverts?)\b/is',$question, $match)) {
             $response['action'] = 'copy';
             $response['brief'] = preg_replace('/^.*?\b(copy|hooks?|variants?|headlines?)\s+(?:for|about)\s+/i','',$question);
-            $response['count'] = preg_match('/\b(5|five)\b/i',$question) ? 5 : 2;
+            $single = preg_match('/^(ad|advertisement|advert)$/i', $match[2])
+                && !preg_match('/\b(copy|hooks?|variants?|headlines?)\b/i', $question);
+            $response['count'] = preg_match('/\b(5|five)\s+(ads?|advertisements?|adverts?|hooks?|variants?|headlines?)\b/i',$question)
+                ? 5 : ($single ? 1 : 2);
+            $markets = ['DE'=>'Germany|Deutschland', 'US'=>'USA|United States|(?-i:US)',
+                        'UK'=>'UK|United Kingdom|Britain', 'JP'=>'Japan', 'IN'=>'India'];
+            $matches = array_filter($markets, static fn($names) => preg_match("/\b($names)\b/i", $question));
+            if (count($matches) === 1) {
+                $response['market'] = array_key_first($matches);
+            }
         } else {
             $response['result'] = $this->worker->ask($question);
         }

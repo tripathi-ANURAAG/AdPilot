@@ -238,6 +238,15 @@ def check_portal_workflows(portal, writer, csrf, draft_id):
     request = submit("/ask-analytics", question="Write 5 hooks for summer gear").text
     studio = portal.get(re.search(r'href="(/draft-localized-copy\?request=[a-f0-9]+)"', request)[1]).text
     assert 'value="five" selected' in studio and 'summer gear</textarea>' in studio
+    prompt = ("Create an engaging advertisement for a waterproof hiking backpack targeting "
+              "young travellers in Germany. Write the advertisement in German.")
+    request = submit("/ask-analytics", question=prompt).text
+    latest = request.split('id="latest"')[-1]
+    assert 'View executed query' not in latest
+    studio = portal.get(re.search(r'href="(/draft-localized-copy\?request=[a-f0-9]+)"', latest)[1]).text
+    assert prompt + '</textarea>' in studio
+    assert '<option selected>DE</option>' in studio and 'value="de-DE"' in studio
+    assert 'value="action" selected' in studio
     assert "View executed query" not in submit("/ask-analytics", clear="1").text
     saved = submit("/reports", name="Historical <May>", **{"from": "2026-05-01", "to": "2026-05-08"})
     assert "Historical &lt;May&gt;" in saved.text and "$40,780.35" in saved.text
@@ -251,7 +260,9 @@ def check_portal_workflows(portal, writer, csrf, draft_id):
         other = str(cursor.lastrowid)
     copy = dict(campaign_id="TM-101", region_code="US", locale="en-US", brief="Summer gear", angle="both")
     assert "Both variants saved" in submit("/draft-localized-copy", **copy).text
-    assert "banned wording" in submit("/draft-localized-copy", **{**copy, "brief": "MIRACLE"}).text
+    failed = submit("/draft-localized-copy", **{**copy, "brief": "MIRACLE", "angle": "question"}).text
+    assert "banned wording" in failed and 'MIRACLE</textarea>' in failed
+    assert 'value="question" selected' in failed and '<option selected>US</option>' in failed
     assert scalar("SELECT COUNT(*) FROM copy_drafts WHERE status='pending_review' AND client_id=1") == 3
     assert "Five variants saved" in submit("/draft-localized-copy", **{**copy, "angle": "five"}).text
     assert scalar("SELECT COUNT(DISTINCT headline) FROM copy_drafts WHERE client_id=1 AND "

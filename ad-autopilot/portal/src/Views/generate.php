@@ -1,7 +1,7 @@
 <?php declare(strict_types=1);
 $reuse = array_column($library,null,'id')[filter_input(INPUT_GET,'reuse',FILTER_VALIDATE_INT)] ?? null;
-$selected = $reuse['campaign_id'] ?? ($_GET['campaign'] ?? '');
-$market = $reuse['region_code'] ?? ($_GET['region'] ?? '');
+$selected = $retry['campaign'] ?? $reuse['campaign_id'] ?? ($_GET['campaign'] ?? '');
+$market = $retry['region'] ?? $reuse['region_code'] ?? $_GET['region'] ?? $intent['market'] ?? '';
 if ($selected==='' && $market) {
     foreach ($campaigns as $candidate) {
         if ($candidate['region_code'] === $market) {
@@ -10,7 +10,11 @@ if ($selected==='' && $market) {
         }
     }
 }
-$brief = $reuse['headline'] ?? $intent['brief'] ?? '';
+$brief = $retry['brief'] ?? $reuse['headline'] ?? $intent['brief'] ?? '';
+$locale = $retry['locale'] ?? $reuse['locale'] ?? match ($market) {
+    'DE'=>'de-DE', 'US'=>'en-US', 'UK'=>'en-GB', 'JP'=>'ja-JP', 'IN'=>'hi-IN', default=>$client['default_locale']
+};
+$angle = $retry['angle'] ?? match ($intent['count'] ?? 2) { 1=>'action', 5=>'five', default=>'both' };
 ?>
 <div class="heading"><div><h1>Copy studio</h1><p>Generate localized variants for review. Every draft stays in your copy bank.</p></div>
 <a class="button" href="/drafts"><?= icon('drafts') ?>Review queue · <?= $pending ?></a></div>
@@ -32,15 +36,17 @@ foreach ($options as $id => $option): ?>
 <label>Market<select name="region_code" required>
 <?php foreach (array_unique(array_column($campaigns, 'region_code')) as $region): ?><option <?= $region===$market?'selected':'' ?>><?= e($region) ?></option><?php endforeach ?>
 </select></label>
-<label>Locale<input name="locale" value="<?= e($reuse['locale'] ?? $client['default_locale']) ?>" maxlength="35" required></label>
+<label>Locale<input name="locale" value="<?= e($locale) ?>" <?= ($retry || $reuse)?'data-preserve':'' ?> maxlength="35" required></label>
 </div>
 <label>Creative brief<textarea name="brief" rows="4" placeholder="Describe your offer and audience" maxlength="3000" required><?= e($brief) ?></textarea></label>
 <label>Variants<select name="angle">
-<option value="both">Two variants · Call to action and value</option>
-<option value="five" <?= ($intent['count'] ?? 0)===5?'selected':'' ?>>Five variants · All angles</option>
-<option value="action">Call to action</option><option value="value">Customer value</option>
-<option value="question">Question</option><option value="discovery">Product discovery</option><option value="invitation">Invitation</option>
+<?php foreach (['both'=>'Two variants · Call to action and value','five'=>'Five variants · All angles',
+    'action'=>'Call to action','value'=>'Customer value','question'=>'Question',
+    'discovery'=>'Product discovery','invitation'=>'Invitation'] as $key=>$label): ?>
+<option value="<?= $key ?>" <?= $angle===$key?'selected':'' ?>><?= $label ?></option>
+<?php endforeach ?>
 </select></label>
+<?php if (!empty($_SESSION['offline'])): ?><p>Offline demo uses templates and keeps your brief in its original language. Turn it off under Workspace for AI translation.</p><?php endif ?>
 <button class="primary"><?= icon('analytics') ?>Generate for review</button>
 </form>
 <aside class="panel form"><h2>Brand checks</h2><p>AdPilot uses regional guidelines and screens headlines and body text for banned terms.</p>

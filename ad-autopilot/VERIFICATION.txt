@@ -1,3 +1,13 @@
+AdPilot | Localized ad generation | 26 December 2026
+
+The pytest command below was run again after the chat and provider changes.
+  72 passed, 22 subtests passed in 38.18s
+
+Chrome confirmed that a request for a German backpack ad opened Copy studio
+with the brief, DE market, de-DE locale and one variant. A separate live
+Gemini check saved one pending German draft after 40.9 seconds. No ad was
+published. The automated tests use offline or simulated provider responses.
+
 AdPilot | Native Windows showcase verification | 25 December 2026
 
 Run from the ad-autopilot folder. All sample data is fictional.

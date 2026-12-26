@@ -30,7 +30,17 @@ The launcher creates a private database on port 3308, starts the portal and AI s
 | 7. Save the results | Open **Reports** and save a snapshot or choose **Export full results**. | Reopen a saved report to see the figures at the time you saved it. |
 | 8. Compare accounts | In the workspace menu select **Kanso Home** and open it. | The product, campaign, reports and review queue belong to the second sample business. Changing workspaces clears chat and invalidates older forms in this browser. |
 
-### Sample files
+## Draft a German ad from chat
+
+With a provider key configured, open **Workspace**, clear **Offline demo** and select **Open workspace**. In **Ask AdPilot**, try this request.
+
+> Create an engaging advertisement for a waterproof hiking backpack targeting young travellers in Germany. Write the advertisement in German.
+
+Click **Open brief in Copy studio**. For the Trailmark sample, confirm **DE**, **de-DE** and one draft. Select **Generate for review** once. Find the result in **Review queue**. Offline templates keep your original product wording and only localize the call to action.
+
+The worker allows up to 75 seconds for a provider response and retries a temporary 502 or 503 once when time permits. If generation fails, Copy studio restores the brief and selections so you can retry. Check the provider message for quota or access issues.
+
+## Sample files
 
 - [Campaign CSV](database/seeds/sample_ads.csv) contains 80 synthetic rows across two accounts, five markets and eight days, May 1–8, 2026. The launcher loads both accounts. To demonstrate a manual upload, open **Data imports**, choose this CSV and click **Import CSV**. The portal processes only the selected account's 40 rows. An unchanged re-import should change zero records.
 - [Trailmark US guide](database/seeds/trailmark_us_guidelines.pdf) describes the fictional Ridge 18 daypack, permitted claims, tone and an example ad. Use the same workspace and region for upload and drafting.

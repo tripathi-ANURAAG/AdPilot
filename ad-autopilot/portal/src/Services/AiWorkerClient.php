@@ -28,13 +28,31 @@ final readonly class AiWorkerClient
             CURLOPT_POSTFIELDS => $multipart ? $input : json_encode($input, JSON_THROW_ON_ERROR),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 4,
-            CURLOPT_TIMEOUT => 55,
+            CURLOPT_TIMEOUT => 95,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_NOPROXY => '*',
         ]);
         $raw = curl_exec($curl);
         $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
         $data = is_string($raw) ? json_decode($raw, true, 64, JSON_BIGINT_AS_STRING) : null;
+        if ($raw === false) {
+            throw new DomainException(curl_errno($curl) === CURLE_OPERATION_TIMEDOUT
+                ? 'The AI worker took too long to respond. Please retry.'
+                : 'Cannot reach the AI worker. Check that the service is running.');
+        }
+        if (in_array($status, [502, 504], true) && isset($data['code'])) {
+            throw new DomainException(match ($data['code']) {
+                'timeout' => 'The AI provider took too long to respond. Please retry.',
+                'access' => 'The AI provider denied access. Check the API key and permissions.',
+                'quota' => 'The AI provider reached a usage limit. Wait or check your quota.',
+                'model' => 'The selected AI model is unavailable. Check the model setting.',
+                'busy' => 'The AI provider is temporarily unavailable. Try again in a minute.',
+                'request' => 'The provider rejected the request. Check the model settings and brief.',
+                'connection' => 'The AI worker could not reach the provider. Check the internet connection.',
+                'format' => 'The AI response was incomplete or invalid. Please retry.',
+                default => 'The AI provider could not process the request. Check its availability and settings.',
+            });
+        }
         if ($status === 422) {
             throw new DomainException(($data['banned_word_passed'] ?? null) === false
                 ? 'The copy contains banned wording. Revise the brief and try again.'
