@@ -1,0 +1,46 @@
+AdPilot | Native Windows showcase verification | 25 December 2026
+
+Run from the ad-autopilot folder. All sample data is fictional.
+
+.\start_windows.bat --no-pause
+  MySQL 127.0.0.1:3308 | app_rw OK
+  MySQL 127.0.0.1:3308 | ai_readonly OK
+  http://127.0.0.1:8000/health | HTTP 200 {"status":"ok","qdrant":"local"}
+  http://127.0.0.1:8080/health | HTTP 200 {"status":"ok"}
+  INFO Read 80 records, changed 0
+  AdPilot daily | 2 flags | 0 new
+  Exit code 0
+
+Direct HTTP checks
+  http://127.0.0.1:8080/ HTTP 200
+  http://127.0.0.1:8080/drafts HTTP 200
+  http://127.0.0.1:8080/health HTTP 200
+  http://127.0.0.1:8000/health HTTP 200
+  http://127.0.0.1:8000/ HTTP 401 (expected without a token)
+
+PowerShell
+  $tmpPath = Join-Path ([IO.Path]::GetTempPath()) ('adpilot-audit-' + [guid]::NewGuid().ToString())
+  .\.venv\Scripts\python.exe -m pytest -p no:cacheprovider --basetemp="$tmpPath" -q -ra --tb=short
+  70 passed, 22 subtests passed in 37.72s
+
+  .\.venv\Scripts\python.exe -m unittest discover -s ai_worker/tests
+  Ran 12 tests in 1.257s
+  OK (also covered by pytest)
+
+  php portal/tests/micros.php
+  All decimal conversion checks passed.
+
+  php -l on 45 PHP files passed. Python compilation and JavaScript syntax checks passed.
+  pip check reported no broken requirements.
+
+The integration suite used a separate database. It covered repeated CSV imports,
+PDF indexing and retrieval, offline copy generation, draft review, stale forms,
+client separation and analytics restrictions.
+
+Chrome checks covered 19 pages at widths of 360, 768, 1280 and 1440 pixels.
+The sample guide downloaded successfully. Offline CPA by region returned five
+rows. Switching accounts cleared the previous chat.
+
+Scope
+  Local Windows services and offline models. Docker, live model providers,
+  external messaging and ad network integrations were outside this run.

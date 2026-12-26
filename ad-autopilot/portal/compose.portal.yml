@@ -1,0 +1,11 @@
+services:
+  php-web:
+    build:
+      context: ./portal
+    environment:
+      PORTAL_CLIENT_ID: ${PORTAL_CLIENT_ID:-1}
+    volumes:
+      - portal_documents:/portal/storage
+      - ./database/seeds/sample_ads.csv:/portal/sample_ads.csv:ro
+volumes:
+  portal_documents:

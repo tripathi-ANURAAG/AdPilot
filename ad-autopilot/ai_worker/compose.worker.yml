@@ -1,0 +1,8 @@
+# Merge with the Step 1 compose file from the ad-autopilot directory.
+services:
+  fastapi-ai:
+    build:
+      context: ./ai_worker
+    environment:
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}

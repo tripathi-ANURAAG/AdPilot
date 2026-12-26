@@ -1,0 +1,4 @@
+-r ../ai_worker/requirements.txt
+-r ../worker/requirements.txt
+pytest>=8,<10
+httpx2>=2.18,<3

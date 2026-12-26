@@ -1,0 +1,23 @@
+services:
+  daily-autopilot:
+    build: ./worker
+    restart: unless-stopped
+    environment:
+      MYSQL_HOST: ${MYSQL_HOST:-mysql}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_DB: ${MYSQL_DB:-ad_autopilot}
+      MYSQL_RW_USER: ${MYSQL_RW_USER:-app_rw}
+      MYSQL_RW_PASSWORD: ${MYSQL_RW_PASSWORD:?Set MYSQL_RW_PASSWORD in .env}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env}
+      PORTAL_BASE_URL: ${PORTAL_BASE_URL:-http://localhost:8080}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      CPA_SPIKE_PCT: ${CPA_SPIKE_PCT:-30}
+      ROAS_DROP_PCT: ${ROAS_DROP_PCT:-30}
+      CSV_FEED_PATH: ${CSV_FEED_PATH:-database/seeds/sample_ads.csv}
+    volumes:
+      - ./database/seeds:/app/database/seeds:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+      fastapi-ai:
+        condition: service_healthy
